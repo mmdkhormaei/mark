@@ -1,0 +1,6 @@
+{
+  "name": "سامانه شمارش بازی مارک",
+  "description": "سامانه شمارش امتیازات، مدیریت دورها و ابزار مزایده بازی مارک با طراحی الهام‌گرفته از مگس",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
