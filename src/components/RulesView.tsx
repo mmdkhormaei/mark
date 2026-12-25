@@ -173,7 +173,7 @@ export function RulesView({
           <section className="space-y-2.5 rounded-[28px] bg-white p-5 shadow-[0_1px_3px_rgba(27,42,78,0.06)] dark:border dark:border-[#2a385c] dark:bg-[#18213a]">
             <h2 className="m-0 text-base font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">تنظیمات و داده‌ها</h2>
             <p className="m-0 pb-1 text-xs leading-6 text-[#646b84] dark:text-[#93a0bf]">
-              ظاهر برنامه و تاریخچه تمام بازی‌ها در حافظه همین مرورگر ذخیره می‌شوند.
+              بازی‌ها و تنظیمات صدا در حساب کاربری گوگل شما ذخیره و همگام می‌شوند.
             </p>
             <ThemeToggle isDark={isDark} onToggle={onToggleTheme} showLabel />
             <button
@@ -200,7 +200,7 @@ export function RulesView({
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] border border-[#dde1ec] bg-white px-4 text-sm font-bold text-[#1b2a4e] transition-colors hover:bg-[#f9fafd] dark:border-[#2a385c] dark:bg-[#212c4b] dark:text-[#f0f3ff] dark:hover:bg-[#2a385c]"
             >
               <RotateCcw className="h-4 w-4 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
-              بازگردانی بازی‌های نمونه
+              افزودن بازی‌های نمونه
             </button>
             <button
               type="button"

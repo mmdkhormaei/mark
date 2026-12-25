@@ -1,6 +1,6 @@
-import { Home, Trophy, Gavel, BookOpen } from 'lucide-react';
+import { Home, Trophy, BookOpen, User } from 'lucide-react';
 
-export type NavTab = 'home' | 'matches' | 'bidding' | 'rules';
+export type NavTab = 'home' | 'matches' | 'rules' | 'profile';
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -10,8 +10,8 @@ interface BottomNavProps {
 const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'خانه', icon: Home },
   { id: 'matches', label: 'بازی‌ها', icon: Trophy },
-  { id: 'bidding', label: 'مزایده', icon: Gavel },
   { id: 'rules', label: 'قوانین', icon: BookOpen },
+  { id: 'profile', label: 'پروفایل', icon: User },
 ];
 
 export function BottomNav({ activeTab, onSelect }: BottomNavProps) {

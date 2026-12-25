@@ -1,0 +1,225 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNullableString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'soundEnabled',
+          'activeMatchId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && isValidNullableString(data, 'photoURL', 500)
+        && isValidOptionalBool(data, 'soundEnabled')
+        && isValidNullableString(data, 'activeMatchId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOptionalTarget(data) {
+      return !('optionalTarget' in data)
+        || data.optionalTarget == null
+        || (data.optionalTarget is int && data.optionalTarget >= 165 && data.optionalTarget <= 100000);
+    }
+
+    function isValidRoundsList(rounds) {
+      return rounds is list
+        && rounds.size() <= 150
+        && (rounds.size() == 0 || rounds[0] is map);
+    }
+
+    function isValidMatch(data, matchId, userId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'teamAName',
+          'teamAEmoji',
+          'teamBName',
+          'teamBEmoji',
+          'status',
+          'rounds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'teamAName',
+          'teamAEmoji',
+          'teamBName',
+          'teamBEmoji',
+          'status',
+          'optionalTarget',
+          'rounds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == matchId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.teamAName is string
+        && data.teamAName.size() >= 1
+        && data.teamAName.size() <= 60
+        && data.teamAEmoji is string
+        && data.teamAEmoji.size() >= 1
+        && data.teamAEmoji.size() <= 16
+        && data.teamBName is string
+        && data.teamBName.size() >= 1
+        && data.teamBName.size() <= 60
+        && data.teamBEmoji is string
+        && data.teamBEmoji.size() >= 1
+        && data.teamBEmoji.size() <= 16
+        && data.status in ['active', 'finished']
+        && isValidOptionalTarget(data)
+        && isValidRoundsList(data.rounds)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- /users/{userId} (PII Isolated, Owner Only) ----------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'soundEnabled',
+          'activeMatchId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // ---------- /users/{userId}/matches/{matchId} ----------
+      match /matches/{matchId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(matchId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isValidMatch(incoming(), matchId, userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isValidMatch(incoming(), matchId, userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'teamAName',
+              'teamAEmoji',
+              'teamBName',
+              'teamBEmoji',
+              'optionalTarget',
+              'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'rounds',
+              'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'rounds',
+              'status',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(matchId);
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ import {
 } from '../utils/markRules';
 import { PlayingCardArt, BrandMark } from './PlayingCardArt';
 import { ThemeToggle } from './ThemeToggle';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HomeViewProps {
   activeMatch: MatchRecord | null;
@@ -46,7 +47,10 @@ export function HomeView({
               سامانه شمارش مارک
             </h1>
           </div>
-          <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
+          <div className="flex shrink-0 items-center gap-2">
+            <PWAInstallButton compact />
+            <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
+          </div>
         </header>
 
         <section className="flex min-h-[calc(100dvh-230px)] flex-col items-center justify-center py-8 text-center">
@@ -98,6 +102,7 @@ export function HomeView({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <PWAInstallButton compact />
           <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
           <button
             type="button"

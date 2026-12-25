@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and personal preferences for the Mark scorekeeper app.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Display name shown in the user profile."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified Gmail / Google email address (PII, owner-only)."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional Google profile photo URL."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether victory fanfare sound is enabled."
+        },
+        "activeMatchId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Currently selected active match document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "A Mark card game match owned strictly by one authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Match identifier matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who owns this match."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Persian title of the match or gathering."
+        },
+        "teamAName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Name of Team A."
+        },
+        "teamAEmoji": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Emoji badge for Team A."
+        },
+        "teamBName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Name of Team B."
+        },
+        "teamBEmoji": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Emoji badge for Team B."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "finished"],
+          "description": "Current status of the match."
+        },
+        "optionalTarget": {
+          "type": "number",
+          "description": "Agreed target score (default 1100), or null for unlimited play."
+        },
+        "rounds": {
+          "type": "array",
+          "description": "Bounded list (max 150) of recorded Mark rounds in this match."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the match was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the match was last modified."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "teamAName",
+        "teamAEmoji",
+        "teamBName",
+        "teamBEmoji",
+        "status",
+        "rounds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile and preferences for an authenticated user (PII restricted to owner)."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Matches belonging strictly to the authenticated owner userId."
+    }
+  }
+}
