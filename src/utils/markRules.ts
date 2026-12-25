@@ -67,6 +67,46 @@ export const ROUND_TOTAL_POINTS = DECK_CARD_POINTS + TRICKS_TOTAL_POINTS; // 165
 
 export const MIN_BID = 85;
 export const MAX_BID = ROUND_TOTAL_POINTS; // 165
+export const DOUBLE_165_REWARD = ROUND_TOTAL_POINTS * 2; // 330
+export const DEFAULT_MATCH_TARGET = 1100; // 6 hands (990) + 110 remainder
+
+export interface HandScoreBreakdown {
+  hands: number;
+  remainder: number;
+  /** Full Persian label, e.g. "۲ دست و ۱۳۰ امتیاز" or "۶ دست" */
+  label: string;
+  /** Compact Persian label for tight cards, e.g. "۲ دست و ۱۳۰" */
+  compact: string;
+}
+
+/**
+ * Converts a raw point total into hands (165 pts each) + remainder (< 165).
+ */
+export function formatScoreAsHands(score: number): HandScoreBreakdown {
+  const safe = Math.max(0, Math.round(score));
+  const hands = Math.floor(safe / ROUND_TOTAL_POINTS);
+  const remainder = safe % ROUND_TOTAL_POINTS;
+
+  if (hands === 0 && remainder === 0) {
+    return { hands: 0, remainder: 0, label: '۰ امتیاز', compact: '۰ امتیاز' };
+  }
+  if (hands === 0) {
+    const rText = toPersianDigits(remainder);
+    return { hands: 0, remainder, label: `${rText} امتیاز`, compact: `${rText} امتیاز` };
+  }
+  if (remainder === 0) {
+    const hText = toPersianDigits(hands);
+    return { hands, remainder: 0, label: `${hText} دست کامل`, compact: `${hText} دست` };
+  }
+  const hText = toPersianDigits(hands);
+  const rText = toPersianDigits(remainder);
+  return {
+    hands,
+    remainder,
+    label: `${hText} دست و ${rText} امتیاز`,
+    compact: `${hText} دست و ${rText}`,
+  };
+}
 
 export const TRUMP_LABELS: Record<TrumpSuit, { label: string; symbol: string; isRed: boolean }> = {
   spades: { label: 'پیک', symbol: '♠', isRed: false },
@@ -240,14 +280,14 @@ export interface RoundEvaluation {
   status: 'made' | 'failed';
   margin: number;
   isSpecialBid165: boolean;
+  isDouble165: boolean;
 }
 
 /**
  * Evaluates a round of Mark:
+ * - If bid === 165 and hakemRaw === 165: double reward -> 330 for hakem, 0 for opponent.
  * - If hakemRaw >= bid: contract made, actual scores are awarded.
  * - If hakemRaw < bid: contract failed, all 165 points go to the opponent (0 / 165).
- * Note: Special scoring for bid 165 and doubling are NOT finalized yet,
- * so the base rule is strictly applied and flagged via isSpecialBid165.
  */
 export function evaluateRound(bid: number, hakemRaw: number): RoundEvaluation {
   const bidCheck = validateBid(bid);
@@ -261,14 +301,17 @@ export function evaluateRound(bid: number, hakemRaw: number): RoundEvaluation {
   }
 
   const made = hakemRaw >= bid;
+  const isDouble165 = bid === ROUND_TOTAL_POINTS && hakemRaw === ROUND_TOTAL_POINTS;
+
   return {
     hakemRaw,
     opponentRaw,
-    hakemFinal: made ? hakemRaw : 0,
+    hakemFinal: isDouble165 ? DOUBLE_165_REWARD : made ? hakemRaw : 0,
     opponentFinal: made ? opponentRaw : ROUND_TOTAL_POINTS,
     status: made ? 'made' : 'failed',
     margin: hakemRaw - bid,
     isSpecialBid165: bid === ROUND_TOTAL_POINTS,
+    isDouble165,
   };
 }
 
@@ -380,6 +423,17 @@ export function computeMatchSummary(match: MatchRecord): MatchSummary {
     overallSuccessRate: totalRounds > 0 ? Math.round((totalMade / totalRounds) * 100) : 0,
     targetReachedBy,
   };
+}
+
+export function getMatchWinner(summary: MatchSummary): TeamKey | 'tie' | null {
+  if (summary.targetReachedBy === null) return null;
+  if (summary.targetReachedBy === 'teamA' || summary.targetReachedBy === 'teamB') {
+    return summary.targetReachedBy;
+  }
+  // Both crossed target -> higher total score wins; exact tie returns 'tie'
+  if (summary.teamA.totalScore > summary.teamB.totalScore) return 'teamA';
+  if (summary.teamB.totalScore > summary.teamA.totalScore) return 'teamB';
+  return 'tie';
 }
 
 export function formatPersianDate(isoString: string): string {

@@ -1,5 +1,5 @@
 import type { MatchRecord, RoundRecord, TeamKey, TrumpSuit, CardCountInput } from './markRules';
-import { evaluateRound } from './markRules';
+import { DEFAULT_MATCH_TARGET, evaluateRound } from './markRules';
 
 const STORAGE_KEY = 'mark_scorekeeper_state_v1';
 
@@ -50,7 +50,7 @@ export function createSeedState(): AppState {
     teamA: { name: 'تیم شمال', emoji: '♠️' },
     teamB: { name: 'تیم جنوب', emoji: '♥️' },
     status: 'active',
-    optionalTarget: null,
+    optionalTarget: DEFAULT_MATCH_TARGET,
     createdAt: new Date(now - 2 * hour).toISOString(),
     updatedAt: new Date(now - 10 * min).toISOString(),
     rounds: [
@@ -111,7 +111,7 @@ export function createSeedState(): AppState {
     teamA: { name: 'آریا و سینا', emoji: '🃏' },
     teamB: { name: 'رضا و امیر', emoji: '👑' },
     status: 'finished',
-    optionalTarget: null,
+    optionalTarget: DEFAULT_MATCH_TARGET,
     createdAt: new Date(now - 36 * hour).toISOString(),
     updatedAt: new Date(now - 34 * hour).toISOString(),
     rounds: [

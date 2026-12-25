@@ -1,5 +1,13 @@
-import { useState, useEffect, useMemo } from 'react';
-import { toPersianDigits, type MatchRecord, type RoundRecord, type TeamKey } from './utils/markRules';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  DEFAULT_MATCH_TARGET,
+  computeMatchSummary,
+  formatScoreAsHands,
+  toPersianDigits,
+  type MatchRecord,
+  type RoundRecord,
+  type TeamKey,
+} from './utils/markRules';
 import {
   loadAppState,
   saveAppState,
@@ -7,6 +15,7 @@ import {
   generateId,
   type AppState,
 } from './utils/storage';
+import { playVictorySound } from './utils/soundEffects';
 import { BottomNav, type NavTab } from './components/BottomNav';
 import { HomeView } from './components/HomeView';
 import { MatchesView } from './components/MatchesView';
@@ -16,6 +25,11 @@ import { RulesView } from './components/RulesView';
 import { MatchModal } from './components/MatchModal';
 import { RoundModal } from './components/RoundModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { CelebrationOverlay, type CelebrationEvent } from './components/CelebrationOverlay';
+import { VictoryOverlay } from './components/VictoryOverlay';
+
+const THEME_STORAGE_KEY = 'mark_theme_v1';
+const SOUND_STORAGE_KEY = 'mark_sound_v1';
 
 type ConfirmAction =
   | { kind: 'delete-round'; matchId: string; round: RoundRecord }
@@ -24,8 +38,20 @@ type ConfirmAction =
   | { kind: 'restore-demo' }
   | { kind: 'clear-all' };
 
+function getInitialTheme(): boolean {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [isDark, setIsDark] = useState<boolean>(() => getInitialTheme());
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [selectedMatchDetailId, setSelectedMatchDetailId] = useState<string | null>(null);
 
@@ -40,9 +66,54 @@ export default function App() {
 
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
+  const [celebration, setCelebration] = useState<CelebrationEvent | null>(null);
+  const [scoreBumpKey, setScoreBumpKey] = useState(0);
+  const [victoryMatchId, setVictoryMatchId] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem(SOUND_STORAGE_KEY);
+      return saved === null ? true : saved === 'on';
+    } catch {
+      return true;
+    }
+  });
+
   useEffect(() => {
     saveAppState(state);
   }, [state]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0f1526' : '#f4f5fa');
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [isDark]);
+
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => !prev);
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SOUND_STORAGE_KEY, next ? 'on' : 'off');
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  }, []);
+
+  const dismissCelebration = useCallback(() => {
+    setCelebration(null);
+  }, []);
 
   const activeMatch = useMemo(() => {
     if (!state.activeMatchId) return state.matches[0] ?? null;
@@ -111,7 +182,7 @@ export default function App() {
         teamB: { name: payload.teamBName, emoji: payload.teamBEmoji },
         rounds: [],
         status: 'active',
-        optionalTarget: payload.optionalTarget,
+        optionalTarget: payload.optionalTarget ?? DEFAULT_MATCH_TARGET,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
@@ -144,38 +215,81 @@ export default function App() {
 
   const handleSaveRound = (
     roundData: Omit<RoundRecord, 'id' | 'roundNumber' | 'createdAt'>,
-    editingId?: string
+    editingId?: string,
+    meta?: { isDouble165: boolean }
   ) => {
-    const targetId = roundModalMatch?.id;
-    if (!targetId) return;
+    const targetMatch = roundModalMatch;
+    if (!targetMatch) return;
+    const targetId = targetMatch.id;
     const nowIso = new Date().toISOString();
+
+    const prevSummary = computeMatchSummary(targetMatch);
+    const updatedRounds = editingId
+      ? targetMatch.rounds.map((r) => (r.id === editingId ? { ...r, ...roundData } : r))
+      : [
+          ...targetMatch.rounds,
+          {
+            id: generateId('round'),
+            roundNumber: targetMatch.rounds.length + 1,
+            createdAt: nowIso,
+            ...roundData,
+          },
+        ];
+    const nextMatchSnapshot: MatchRecord = {
+      ...targetMatch,
+      updatedAt: nowIso,
+      rounds: updatedRounds,
+    };
+    const nextSummary = computeMatchSummary(nextMatchSnapshot);
 
     setState((prev) => ({
       ...prev,
-      matches: prev.matches.map((m) => {
-        if (m.id !== targetId) return m;
-        if (editingId) {
-          return {
-            ...m,
-            updatedAt: nowIso,
-            rounds: m.rounds.map((r) => (r.id === editingId ? { ...r, ...roundData } : r)),
-          };
-        }
-        const newRound: RoundRecord = {
-          id: generateId('round'),
-          roundNumber: m.rounds.length + 1,
-          createdAt: nowIso,
-          ...roundData,
-        };
-        return {
-          ...m,
-          updatedAt: nowIso,
-          rounds: [...m.rounds, newRound],
-        };
-      }),
+      matches: prev.matches.map((m) => (m.id === targetId ? nextMatchSnapshot : m)),
     }));
+
     setRoundModalOpen(false);
     setEditingRound(null);
+    setScoreBumpKey((k) => k + 1);
+
+    const crossedTarget =
+      prevSummary.targetReachedBy === null && nextSummary.targetReachedBy !== null;
+
+    if (crossedTarget) {
+      setCelebration(null);
+      setVictoryMatchId(targetId);
+      if (soundEnabled) {
+        playVictorySound();
+      }
+      return;
+    }
+
+    const hakemName =
+      roundData.hakem === 'teamA' ? targetMatch.teamA.name : targetMatch.teamB.name;
+    const oppName =
+      roundData.hakem === 'teamA' ? targetMatch.teamB.name : targetMatch.teamA.name;
+
+    if (meta?.isDouble165) {
+      setCelebration({
+        id: Date.now(),
+        kind: 'double165',
+        title: `مارک کامل! ۳۳۰ امتیاز برای ${hakemName}`,
+        subtitle: `پیشنهاد ۱۶۵ با موفقیت انجام شد (${formatScoreAsHands(330).label})`,
+      });
+    } else if (roundData.status === 'made') {
+      setCelebration({
+        id: Date.now(),
+        kind: 'made',
+        title: `دور با موفقیت ثبت شد!`,
+        subtitle: `${hakemName} تعهد ${toPersianDigits(roundData.bid)} را گرفت (${formatScoreAsHands(roundData.hakemFinal).compact})`,
+      });
+    } else {
+      setCelebration({
+        id: Date.now(),
+        kind: 'failed',
+        title: `شکست تعهد · ۱۶۵ امتیاز برای ${oppName}`,
+        subtitle: `${hakemName} به تعهد ${toPersianDigits(roundData.bid)} نرسید`,
+      });
+    }
   };
 
   const handleToggleFinish = (matchId: string) => {
@@ -287,12 +401,20 @@ export default function App() {
   const confirmMeta = getConfirmMeta();
 
   return (
-    <div dir="rtl" className="min-h-[100dvh] bg-[#f4f5fa] text-[#1b2a4e]">
-      <main className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-28 sm:px-6 sm:pt-7">
+    <div
+      dir="rtl"
+      className="min-h-[100dvh] bg-[#f4f5fa] text-[#1b2a4e] transition-colors duration-200 dark:bg-[#0f1526] dark:text-[#f0f3ff]"
+    >
+      <CelebrationOverlay event={celebration} onDismiss={dismissCelebration} />
+
+      <main className="mx-auto w-full max-w-[1160px] px-4 pt-5 pb-28 sm:px-6 sm:pt-7 lg:px-8">
         {activeTab === 'home' && (
           <HomeView
             activeMatch={activeMatch}
             totalMatches={state.matches.length}
+            isDark={isDark}
+            scoreBumpKey={scoreBumpKey}
+            onToggleTheme={toggleTheme}
             onAddRound={() => activeMatch && openAddRound(activeMatch.id)}
             onCreateMatch={openCreateMatch}
             onOpenMatchDetail={(id) => {
@@ -311,6 +433,8 @@ export default function App() {
           <MatchesView
             matches={state.matches}
             activeMatchId={activeMatch?.id ?? null}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
             onCreateMatch={openCreateMatch}
             onOpenMatch={(id) => setSelectedMatchDetailId(id)}
             onSetActiveMatch={(id) => {
@@ -351,15 +475,29 @@ export default function App() {
         {activeTab === 'bidding' && (
           <BiddingToolView
             activeMatch={activeMatch}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
             onUseWinningBid={(hakem, bid) => {
               if (!activeMatch) return;
               openAddRound(activeMatch.id, hakem, bid);
             }}
+            onTrickSweep={() =>
+              setCelebration({
+                id: Date.now(),
+                kind: 'trick-sweep',
+                title: 'تمام ۱۳ تریک گرفته شد!',
+                subtitle: 'مجموع امتیاز تریک‌ها برابر ۶۵ امتیاز است',
+              })
+            }
           />
         )}
 
         {activeTab === 'rules' && (
           <RulesView
+            isDark={isDark}
+            soundEnabled={soundEnabled}
+            onToggleTheme={toggleTheme}
+            onToggleSound={toggleSound}
             onRestoreDemo={() => setConfirmAction({ kind: 'restore-demo' })}
             onClearAll={() => setConfirmAction({ kind: 'clear-all' })}
           />
@@ -399,6 +537,32 @@ export default function App() {
           }
         />
       )}
+
+      <VictoryOverlay
+        match={
+          victoryMatchId ? state.matches.find((m) => m.id === victoryMatchId) ?? null : null
+        }
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
+        onReplaySound={() => playVictorySound()}
+        onFinishMatch={() => {
+          if (victoryMatchId) {
+            const nowIso = new Date().toISOString();
+            setState((prev) => ({
+              ...prev,
+              matches: prev.matches.map((m) =>
+                m.id === victoryMatchId ? { ...m, status: 'finished', updatedAt: nowIso } : m
+              ),
+            }));
+          }
+          setVictoryMatchId(null);
+        }}
+        onContinueMatch={() => setVictoryMatchId(null)}
+        onStartNewMatch={() => {
+          setVictoryMatchId(null);
+          openCreateMatch();
+        }}
+      />
 
       {confirmMeta && (
         <ConfirmDialog

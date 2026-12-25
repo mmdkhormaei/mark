@@ -6,11 +6,15 @@ import {
   ROUND_TOTAL_POINTS,
   MIN_BID,
   MAX_BID,
+  DOUBLE_165_REWARD,
+  DEFAULT_MATCH_TARGET,
+  formatScoreAsHands,
   validateBid,
   calculateCardCountPoints,
   validateRoundRawScores,
   evaluateRound,
   computeMatchSummary,
+  getMatchWinner,
   parseIntegerInput,
   toPersianDigits,
   type MatchRecord,
@@ -20,8 +24,43 @@ test('constants strictly match Mark game rules', () => {
   assert.equal(DECK_CARD_POINTS, 100);
   assert.equal(TRICKS_TOTAL_POINTS, 65);
   assert.equal(ROUND_TOTAL_POINTS, 165);
+  assert.equal(DOUBLE_165_REWARD, 330);
+  assert.equal(DEFAULT_MATCH_TARGET, 1100);
   assert.equal(MIN_BID, 85);
   assert.equal(MAX_BID, 165);
+});
+
+test('formatScoreAsHands converts points into 165-point hands and remainder', () => {
+  assert.deepEqual(formatScoreAsHands(0), {
+    hands: 0,
+    remainder: 0,
+    label: '۰ امتیاز',
+    compact: '۰ امتیاز',
+  });
+  assert.deepEqual(formatScoreAsHands(110), {
+    hands: 0,
+    remainder: 110,
+    label: '۱۱۰ امتیاز',
+    compact: '۱۱۰ امتیاز',
+  });
+  assert.deepEqual(formatScoreAsHands(330), {
+    hands: 2,
+    remainder: 0,
+    label: '۲ دست کامل',
+    compact: '۲ دست',
+  });
+  assert.deepEqual(formatScoreAsHands(460), {
+    hands: 2,
+    remainder: 130,
+    label: '۲ دست و ۱۳۰ امتیاز',
+    compact: '۲ دست و ۱۳۰',
+  });
+  assert.deepEqual(formatScoreAsHands(1100), {
+    hands: 6,
+    remainder: 110,
+    label: '۶ دست و ۱۱۰ امتیاز',
+    compact: '۶ دست و ۱۱۰',
+  });
 });
 
 test('validateBid enforces minimum 85, max 165, strictly increasing, and allows non-multiples of 5', () => {
@@ -81,9 +120,17 @@ test('evaluateRound awards real scores when contract is made and 0/165 when fail
 
   const special165 = evaluateRound(165, 165);
   assert.equal(special165.status, 'made');
-  assert.equal(special165.hakemFinal, 165);
+  assert.equal(special165.hakemFinal, 330);
   assert.equal(special165.opponentFinal, 0);
   assert.equal(special165.isSpecialBid165, true);
+  assert.equal(special165.isDouble165, true);
+
+  const failed165 = evaluateRound(165, 160);
+  assert.equal(failed165.status, 'failed');
+  assert.equal(failed165.hakemFinal, 0);
+  assert.equal(failed165.opponentFinal, 165);
+  assert.equal(failed165.isSpecialBid165, true);
+  assert.equal(failed165.isDouble165, false);
 });
 
 test('computeMatchSummary aggregates scores, win rates, and leader correctly', () => {
@@ -138,6 +185,80 @@ test('computeMatchSummary aggregates scores, win rates, and leader correctly', (
   assert.equal(summary.overallSuccessRate, 50);
   assert.equal(summary.highestBid, 101);
   assert.equal(summary.targetReachedBy, null);
+});
+
+test('getMatchWinner resolves single winner, both-reached higher score, and exact tie', () => {
+  const baseMatch: MatchRecord = {
+    id: 'mw',
+    title: 'مسابقه فینال',
+    teamA: { name: 'الف', emoji: '♠️' },
+    teamB: { name: 'ب', emoji: '♥️' },
+    status: 'active',
+    optionalTarget: 1100,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    rounds: [],
+  };
+
+  assert.equal(getMatchWinner(computeMatchSummary(baseMatch)), null);
+
+  const aWins: MatchRecord = {
+    ...baseMatch,
+    optionalTarget: 165,
+    rounds: [
+      {
+        id: 'rw1',
+        roundNumber: 1,
+        hakem: 'teamA',
+        bid: 165,
+        trump: 'spades',
+        hakemRaw: 165,
+        opponentRaw: 0,
+        hakemFinal: 330,
+        opponentFinal: 0,
+        status: 'made',
+        inputMode: 'quick',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ],
+  };
+  assert.equal(getMatchWinner(computeMatchSummary(aWins)), 'teamA');
+
+  const bothReachedTie: MatchRecord = {
+    ...baseMatch,
+    optionalTarget: 165,
+    rounds: [
+      {
+        id: 'rw2',
+        roundNumber: 1,
+        hakem: 'teamA',
+        bid: 165,
+        trump: 'spades',
+        hakemRaw: 165,
+        opponentRaw: 0,
+        hakemFinal: 165,
+        opponentFinal: 0,
+        status: 'made',
+        inputMode: 'quick',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: 'rw3',
+        roundNumber: 2,
+        hakem: 'teamB',
+        bid: 165,
+        trump: 'hearts',
+        hakemRaw: 165,
+        opponentRaw: 0,
+        hakemFinal: 165,
+        opponentFinal: 0,
+        status: 'made',
+        inputMode: 'quick',
+        createdAt: '2026-01-01T00:05:00.000Z',
+      },
+    ],
+  };
+  assert.equal(getMatchWinner(computeMatchSummary(bothReachedTie)), 'tie');
 });
 
 test('digit conversion parses Persian, Arabic, and Latin digits cleanly', () => {
