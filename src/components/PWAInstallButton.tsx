@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Share, PlusSquare, X, Smartphone, CheckCircle2 } from 'lucide-react';
+import { Download, Share, PlusSquare, X, Smartphone, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
@@ -12,13 +12,16 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
   }
 
   const handleClick = async () => {
-    if (isInstallable) {
-      const ok = await install();
-      if (ok) {
-        setJustInstalled(true);
-      }
+    // Directly launch the native browser Install dialog whenever available
+    const result = await install();
+    if (result === 'accepted') {
+      setJustInstalled(true);
       return;
     }
+    if (result === 'dismissed') {
+      return;
+    }
+    // Only show short helper sheet when browser doesn't expose beforeinstallprompt (e.g., iOS Safari or iframe)
     setShowGuide(true);
   };
 
@@ -60,10 +63,10 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
                 </span>
                 <div>
                   <h2 id="pwa-guide-title" className="m-0 text-lg font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">
-                    نصب وب‌اپ مارک
+                    نصب مستقیم وب‌اپ مارک
                   </h2>
                   <p className="m-0 text-xs text-[#646b84] dark:text-[#93a0bf]">
-                    مثل یک اپلیکیشن واقعی روی صفحه اصلی
+                    نصب رسمی وب‌اپ (بدون فایل APK ناشناس)
                   </p>
                 </div>
               </div>
@@ -82,26 +85,33 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
                 <div className="flex items-start gap-2.5">
                   <Share className="mt-1 h-4 w-4 shrink-0 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
                   <span>
-                    ۱. در نوار پایین مرورگر سافاری دکمه <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Share (اشتراک‌گذاری)</strong> را بزنید.
+                    ۱. در نوار پایین مرورگر سافاری دکمه <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Share</strong> را بزنید.
                   </span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <PlusSquare className="mt-1 h-4 w-4 shrink-0 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
                   <span>
-                    ۲. گزینه <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Add to Home Screen</strong> را انتخاب کنید و سپس <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Add</strong> را بزنید.
+                    ۲. گزینه <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Add to Home Screen</strong> را انتخاب کنید.
                   </span>
                 </div>
               </div>
             ) : (
               <div className="space-y-3 rounded-[22px] bg-[#f4f5fa] p-4 text-sm leading-7 text-[#454c66] dark:bg-[#212c4b] dark:text-[#c5cde3]">
                 <p className="m-0">
-                  در مرورگر <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Chrome</strong> یا <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Edge</strong>، منوی سه‌نقطه مرورگر را باز کنید و گزینه <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">نصب برنامه (Install app / Add to Home screen)</strong> را بزنید.
+                  روی گوشی‌های اندروید، وقتی صفحه را مستقیماً در مرورگر <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Chrome</strong> باز کنید، دکمه «نصب برنامه» بلافاصله پنجره <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">Install</strong> مرورگر را باز می‌کند.
                 </p>
                 <p className="m-0 text-xs text-[#646b84] dark:text-[#93a0bf]">
-                  اگر سایت را خارج از پیش‌نمایش داخلی باز کنید، دکمه «نصب برنامه» پنجره نصب مستقیم مرورگر را نمایش می‌دهد.
+                  اگر این پنجره باز نشد، از منوی سه‌نقطه مرورگر گزینه «Install app / نصب برنامه» را انتخاب کنید.
                 </p>
               </div>
             )}
+
+            <div className="mt-3 flex items-start gap-2 rounded-[18px] bg-[#e3f5ec] p-3 text-xs leading-6 text-[#167a55] dark:bg-[#103329] dark:text-[#6ee7b7]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                در برخی گوشی‌های اندروید هنگام نصب وب‌اپ از کروم، اسکن کوتاه Google Play Protect فقط یک بررسی امنیتی خودکار سیستم‌عامل است و پس از تأیید، برنامه با امنیت روی صفحه اصلی نصب می‌شود.
+              </span>
+            </div>
 
             <button
               type="button"

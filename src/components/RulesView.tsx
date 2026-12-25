@@ -173,7 +173,7 @@ export function RulesView({
           <section className="space-y-2.5 rounded-[28px] bg-white p-5 shadow-[0_1px_3px_rgba(27,42,78,0.06)] dark:border dark:border-[#2a385c] dark:bg-[#18213a]">
             <h2 className="m-0 text-base font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">تنظیمات و داده‌ها</h2>
             <p className="m-0 pb-1 text-xs leading-6 text-[#646b84] dark:text-[#93a0bf]">
-              بازی‌ها و تنظیمات صدا در حساب کاربری گوگل شما ذخیره و همگام می‌شوند.
+              تمام بازی‌ها، تنظیمات صدا و پروفایل بدون نیاز به ورود، فقط روی همین گوشی ذخیره می‌شوند.
             </p>
             <ThemeToggle isDark={isDark} onToggle={onToggleTheme} showLabel />
             <button

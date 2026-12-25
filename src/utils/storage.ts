@@ -2,10 +2,57 @@ import type { MatchRecord, RoundRecord, TeamKey, TrumpSuit, CardCountInput } fro
 import { DEFAULT_MATCH_TARGET, evaluateRound } from './markRules';
 
 const STORAGE_KEY = 'mark_scorekeeper_state_v1';
+const LOCAL_PROFILE_KEY = 'mark_local_profile_v1';
 
 export interface AppState {
   matches: MatchRecord[];
   activeMatchId: string | null;
+}
+
+export interface LocalProfile {
+  displayName: string;
+  avatarEmoji: string;
+  createdAtIso: string;
+}
+
+export function loadLocalProfile(): LocalProfile {
+  const fallback: LocalProfile = {
+    displayName: 'بازیکن مارک',
+    avatarEmoji: '♠️',
+    createdAtIso: new Date().toISOString(),
+  };
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PROFILE_KEY);
+    if (!raw) {
+      saveLocalProfile(fallback);
+      return fallback;
+    }
+    const parsed = JSON.parse(raw) as Partial<LocalProfile>;
+    return {
+      displayName:
+        typeof parsed.displayName === 'string' && parsed.displayName.trim().length > 0
+          ? parsed.displayName.trim().slice(0, 60)
+          : fallback.displayName,
+      avatarEmoji:
+        typeof parsed.avatarEmoji === 'string' && parsed.avatarEmoji.length > 0
+          ? parsed.avatarEmoji
+          : fallback.avatarEmoji,
+      createdAtIso:
+        typeof parsed.createdAtIso === 'string' && parsed.createdAtIso.length > 0
+          ? parsed.createdAtIso
+          : fallback.createdAtIso,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveLocalProfile(profile: LocalProfile): void {
+  try {
+    window.localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors.
+  }
 }
 
 function buildDemoRound(

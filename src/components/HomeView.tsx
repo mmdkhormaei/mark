@@ -94,7 +94,8 @@ export function HomeView({
           <BrandMark size={40} />
           <div className="min-w-0">
             <h1 className="m-0 truncate text-lg font-extrabold text-[#1b2a4e] sm:text-2xl dark:text-[#f0f3ff]">
-              سامانه شمارش مارک
+              <span className="sm:hidden">مارک</span>
+              <span className="hidden sm:inline">سامانه شمارش مارک</span>
             </h1>
             <p className="m-0 truncate text-xs text-[#646b84] dark:text-[#93a0bf]">
               {activeMatch.title} · {toPersianDigits(totalMatches)} بازی ذخیره‌شده
