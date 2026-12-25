@@ -1,4 +1,4 @@
-import { Home, Trophy, BookOpen, User } from 'lucide-react';
+import { Home, Trophy, BookOpen, Users } from 'lucide-react';
 
 export type NavTab = 'home' | 'matches' | 'rules' | 'profile';
 
@@ -11,7 +11,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'خانه', icon: Home },
   { id: 'matches', label: 'بازی‌ها', icon: Trophy },
   { id: 'rules', label: 'قوانین', icon: BookOpen },
-  { id: 'profile', label: 'پروفایل', icon: User },
+  { id: 'profile', label: 'معرفی ما', icon: Users },
 ];
 
 export function BottomNav({ activeTab, onSelect }: BottomNavProps) {

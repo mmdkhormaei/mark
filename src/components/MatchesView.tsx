@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, ChevronLeft, Trophy } from 'lucide-react';
+import { Plus, ChevronLeft, Trophy, Trash2 } from 'lucide-react';
 import type { MatchRecord } from '../utils/markRules';
 import {
   computeMatchSummary,
@@ -18,6 +18,7 @@ interface MatchesViewProps {
   onCreateMatch: () => void;
   onOpenMatch: (matchId: string) => void;
   onSetActiveMatch: (matchId: string) => void;
+  onClearAll: () => void;
 }
 
 export function MatchesView({
@@ -28,6 +29,7 @@ export function MatchesView({
   onCreateMatch,
   onOpenMatch,
   onSetActiveMatch,
+  onClearAll,
 }: MatchesViewProps) {
   const [filter, setFilter] = useState<'all' | 'active' | 'finished'>('all');
 
@@ -189,6 +191,20 @@ export function MatchesView({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {matches.length > 0 && (
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={onClearAll}
+            data-testid="clear-all-matches-btn"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[18px] bg-[#fde8e9] px-4 text-sm font-bold text-[#c4323a] transition-colors hover:bg-[#fbd5d7] md:mx-auto md:max-w-[320px] dark:bg-[#3d1922] dark:text-[#ff7b82] dark:hover:bg-[#52212d]"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            پاک کردن تمام بازی‌ها
+          </button>
         </div>
       )}
     </div>

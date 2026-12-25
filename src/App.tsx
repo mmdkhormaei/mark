@@ -12,8 +12,6 @@ import {
 import {
   loadAppState,
   saveAppState,
-  loadLocalProfile,
-  saveLocalProfile,
   loadOnboardingDone,
   saveOnboardingDone,
   loadGuideDismissed,
@@ -21,7 +19,6 @@ import {
   createEmptyState,
   generateId,
   type AppState,
-  type LocalProfile,
 } from './utils/storage';
 import { playVictorySound } from './utils/soundEffects';
 import { SplashScreen } from './components/SplashScreen';
@@ -65,7 +62,6 @@ export default function App() {
   const [onboardingDone, setOnboardingDone] = useState<boolean>(() => loadOnboardingDone());
   const [guideDismissed, setGuideDismissed] = useState<boolean>(() => loadGuideDismissed());
   const [state, setState] = useState<AppState>(() => loadAppState());
-  const [profile, setProfile] = useState<LocalProfile>(() => loadLocalProfile());
   const [isDark, setIsDark] = useState<boolean>(() => getInitialTheme());
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [selectedMatchDetailId, setSelectedMatchDetailId] = useState<string | null>(null);
@@ -97,10 +93,6 @@ export default function App() {
   useEffect(() => {
     saveAppState(state);
   }, [state]);
-
-  useEffect(() => {
-    saveLocalProfile(profile);
-  }, [profile]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -136,22 +128,10 @@ export default function App() {
     saveOnboardingDone(true);
   }, []);
 
-  const handleShowLanding = useCallback(() => {
-    setOnboardingDone(false);
-    saveOnboardingDone(false);
-  }, []);
-
   const handleDismissGuide = useCallback(() => {
     setGuideDismissed(true);
     saveGuideDismissed(true);
   }, []);
-
-  const handleUpdateProfile = useCallback(
-    (patch: Partial<Pick<LocalProfile, 'displayName' | 'avatarEmoji'>>) => {
-      setProfile((prev) => ({ ...prev, ...patch }));
-    },
-    []
-  );
 
   const dismissCelebration = useCallback(() => {
     setCelebration(null);
@@ -571,6 +551,7 @@ export default function App() {
                   setState((prev) => ({ ...prev, activeMatchId: id }));
                   setActiveTab('home');
                 }}
+                onClearAll={() => setConfirmAction({ kind: 'clear-all' })}
               />
             )}
 
@@ -610,25 +591,14 @@ export default function App() {
             {activeTab === 'rules' && (
               <RulesView
                 isDark={isDark}
-                soundEnabled={soundEnabled}
                 onToggleTheme={toggleTheme}
-                onToggleSound={toggleSound}
-                onShowLanding={handleShowLanding}
-                onClearAll={() => setConfirmAction({ kind: 'clear-all' })}
               />
             )}
 
             {activeTab === 'profile' && (
               <ProfileView
-                profile={profile}
-                matches={state.matches}
                 isDark={isDark}
-                soundEnabled={soundEnabled}
                 onToggleTheme={toggleTheme}
-                onToggleSound={toggleSound}
-                onUpdateProfile={handleUpdateProfile}
-                onCreateMatch={openCreateMatch}
-                onClearAll={() => setConfirmAction({ kind: 'clear-all' })}
               />
             )}
           </main>

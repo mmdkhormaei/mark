@@ -1,14 +1,9 @@
-import { Sparkles, Trash2, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { DEFAULT_MATCH_TARGET, formatScoreAsHands, toPersianDigits } from '../utils/markRules';
 
 interface RulesViewProps {
   isDark: boolean;
-  soundEnabled: boolean;
   onToggleTheme: () => void;
-  onToggleSound: () => void;
-  onShowLanding: () => void;
-  onClearAll: () => void;
 }
 
 const CARD_POINTS_TABLE = [
@@ -20,11 +15,7 @@ const CARD_POINTS_TABLE = [
 
 export function RulesView({
   isDark,
-  soundEnabled,
   onToggleTheme,
-  onToggleSound,
-  onShowLanding,
-  onClearAll,
 }: RulesViewProps) {
   const defaultTargetInfo = formatScoreAsHands(DEFAULT_MATCH_TARGET);
 
@@ -42,8 +33,7 @@ export function RulesView({
         <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
       </header>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-4 lg:col-span-8">
+      <div className="space-y-4">
           {/* Rule 1: Card values */}
           <section className="rounded-[28px] bg-white p-4 shadow-[0_1px_3px_rgba(27,42,78,0.06)] sm:p-5 dark:border dark:border-[#2a385c] dark:bg-[#18213a]">
             <h2 className="m-0 mb-3 text-lg font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">
@@ -144,64 +134,6 @@ export function RulesView({
               </ul>
             </section>
           </div>
-        </div>
-
-        {/* Side Column */}
-        <div className="space-y-4 lg:col-span-4">
-          <section className="rounded-[28px] bg-[#e4dcff] p-5 dark:bg-[#231d47]">
-            <div className="mb-2 flex items-center gap-2 text-[#5b3fd6] dark:text-[#c8bbff]">
-              <Trophy className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <h2 className="m-0 text-base font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">
-                نحوه نمایش امتیاز
-              </h2>
-            </div>
-            <p className="m-0 text-sm leading-7 text-[#454c66] dark:text-[#c5cde3]">
-              امتیاز کل هر تیم بر اساس <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">دست (هر دست = ۱۶۵ امتیاز)</strong> و خورده باقی‌مانده نمایش داده می‌شود؛ مثلاً ۴۶۰ امتیاز به صورت «۲ دست و ۱۳۰ امتیاز» نشان داده می‌شود.
-            </p>
-          </section>
-
-          <section className="space-y-2.5 rounded-[28px] bg-white p-5 shadow-[0_1px_3px_rgba(27,42,78,0.06)] dark:border dark:border-[#2a385c] dark:bg-[#18213a]">
-            <h2 className="m-0 text-base font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">تنظیمات و داده‌ها</h2>
-            <p className="m-0 pb-1 text-xs leading-6 text-[#646b84] dark:text-[#93a0bf]">
-              تمام بازی‌ها، تنظیمات صدا و پروفایل بدون نیاز به ورود، فقط روی همین گوشی ذخیره می‌شوند.
-            </p>
-            <ThemeToggle isDark={isDark} onToggle={onToggleTheme} showLabel />
-            <button
-              type="button"
-              onClick={onToggleSound}
-              aria-pressed={soundEnabled}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] border border-[#dde1ec] bg-white px-4 text-sm font-bold text-[#1b2a4e] transition-colors hover:bg-[#f9fafd] dark:border-[#2a385c] dark:bg-[#212c4b] dark:text-[#f0f3ff] dark:hover:bg-[#2a385c]"
-            >
-              {soundEnabled ? (
-                <>
-                  <Volume2 className="h-4 w-4 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
-                  افکت صوتی برد: روشن
-                </>
-              ) : (
-                <>
-                  <VolumeX className="h-4 w-4 text-[#646b84] dark:text-[#93a0bf]" aria-hidden="true" />
-                  افکت صوتی برد: خاموش
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onShowLanding}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] border border-[#dde1ec] bg-white px-4 text-sm font-bold text-[#1b2a4e] transition-colors hover:bg-[#f9fafd] dark:border-[#2a385c] dark:bg-[#212c4b] dark:text-[#f0f3ff] dark:hover:bg-[#2a385c]"
-            >
-              <Sparkles className="h-4 w-4 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
-              مشاهده صفحه معرفی
-            </button>
-            <button
-              type="button"
-              onClick={onClearAll}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] bg-[#fde8e9] px-4 text-sm font-bold text-[#c4323a] transition-colors hover:bg-[#fbd5d7] dark:bg-[#3d1922] dark:text-[#ff7b82] dark:hover:bg-[#52212d]"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              پاک کردن تمام بازی‌ها
-            </button>
-          </section>
-        </div>
       </div>
     </div>
   );
