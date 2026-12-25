@@ -63,14 +63,15 @@ test('formatScoreAsHands converts points into 165-point hands and remainder', ()
   });
 });
 
-test('validateBid enforces minimum 85, max 165, strictly increasing, and allows non-multiples of 5', () => {
+test('validateBid enforces minimum 85, max 165, strictly increasing, and multiples of 5', () => {
   assert.equal(validateBid(84).valid, false);
   assert.equal(validateBid(85).valid, true);
-  assert.equal(validateBid(86).valid, true);
-  assert.equal(validateBid(93, 92).valid, true);
-  assert.equal(validateBid(93, 93).valid, false);
-  assert.equal(validateBid(90, 93).valid, false);
-  assert.equal(validateBid(165, 164).valid, true);
+  assert.equal(validateBid(86).valid, false);
+  assert.equal(validateBid(93).valid, false);
+  assert.equal(validateBid(95, 90).valid, true);
+  assert.equal(validateBid(95, 95).valid, false);
+  assert.equal(validateBid(90, 95).valid, false);
+  assert.equal(validateBid(165, 160).valid, true);
   assert.equal(validateBid(166).valid, false);
   assert.equal(validateBid(null).valid, false);
   assert.equal(validateBid(95.5).valid, false);
@@ -96,27 +97,28 @@ test('calculateCardCountPoints computes exact card and trick points and enforces
   assert.equal(invalid.valid, false);
 });
 
-test('validateRoundRawScores requires non-negative integers summing to 165', () => {
+test('validateRoundRawScores requires non-negative multiples of 5 summing to 165', () => {
   assert.equal(validateRoundRawScores(100, 65).valid, true);
   assert.equal(validateRoundRawScores(0, 165).valid, true);
+  assert.equal(validateRoundRawScores(93, 72).valid, false);
   assert.equal(validateRoundRawScores(100, 60).valid, false);
   assert.equal(validateRoundRawScores(-5, 170).valid, false);
   assert.equal(validateRoundRawScores(null, 165).valid, false);
 });
 
 test('evaluateRound awards real scores when contract is made and 0/165 when failed', () => {
-  const madeExact = evaluateRound(93, 93);
+  const madeExact = evaluateRound(95, 95);
   assert.equal(madeExact.status, 'made');
-  assert.equal(madeExact.hakemFinal, 93);
-  assert.equal(madeExact.opponentFinal, 72);
+  assert.equal(madeExact.hakemFinal, 95);
+  assert.equal(madeExact.opponentFinal, 70);
   assert.equal(madeExact.margin, 0);
   assert.equal(madeExact.isSpecialBid165, false);
 
-  const failed = evaluateRound(93, 92);
+  const failed = evaluateRound(95, 90);
   assert.equal(failed.status, 'failed');
   assert.equal(failed.hakemFinal, 0);
   assert.equal(failed.opponentFinal, 165);
-  assert.equal(failed.margin, -1);
+  assert.equal(failed.margin, -5);
 
   const special165 = evaluateRound(165, 165);
   assert.equal(special165.status, 'made');
@@ -162,7 +164,7 @@ test('computeMatchSummary aggregates scores, win rates, and leader correctly', (
         id: 'r2',
         roundNumber: 2,
         hakem: 'teamB',
-        bid: 101,
+        bid: 105,
         trump: 'hearts',
         hakemRaw: 90,
         opponentRaw: 75,
@@ -183,7 +185,7 @@ test('computeMatchSummary aggregates scores, win rates, and leader correctly', (
   assert.equal(summary.totalMade, 1);
   assert.equal(summary.totalFailed, 1);
   assert.equal(summary.overallSuccessRate, 50);
-  assert.equal(summary.highestBid, 101);
+  assert.equal(summary.highestBid, 105);
   assert.equal(summary.targetReachedBy, null);
 });
 

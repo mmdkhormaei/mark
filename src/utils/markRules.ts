@@ -31,12 +31,21 @@ export interface TeamInfo {
   emoji: string;
 }
 
+export interface PendingRound {
+  hakem: TeamKey;
+  bid: number;
+  trump: Exclude<TrumpSuit, 'none'>;
+  startedAt: string;
+}
+
 export interface MatchRecord {
   id: string;
   title: string;
   teamA: TeamInfo;
   teamB: TeamInfo;
   rounds: RoundRecord[];
+  /** In-progress round started after bidding, awaiting final score entry. */
+  pendingRound?: PendingRound | null;
   status: 'active' | 'finished';
   /** Optional agreed house limit (null = unlimited since official end rule is not finalized). */
   optionalTarget: number | null;
@@ -145,8 +154,8 @@ export interface ValidationResult {
 /**
  * Validates a bid according to Mark rules:
  * - Integer between 85 and 165 inclusive
+ * - Strictly a multiple of 5
  * - If previousBid exists, must be strictly greater than previousBid
- * - NOT restricted to multiples of 5
  */
 export function validateBid(bid: number | null, previousBid?: number | null): ValidationResult {
   if (bid === null || !Number.isInteger(bid)) {
@@ -162,6 +171,12 @@ export function validateBid(bid: number | null, previousBid?: number | null): Va
     return {
       valid: false,
       error: `حداکثر پیشنهاد ${toPersianDigits(MAX_BID)} امتیاز است.`,
+    };
+  }
+  if (bid % 5 !== 0) {
+    return {
+      valid: false,
+      error: 'مقدار پیشنهاد باید مضرب ۵ باشد (مثلاً ۸۵، ۹۰، ۹۵).',
     };
   }
   if (previousBid !== null && previousBid !== undefined && bid <= previousBid) {
@@ -261,6 +276,12 @@ export function validateRoundRawScores(
     return {
       valid: false,
       error: `امتیاز هر تیم نمی‌تواند از ${toPersianDigits(ROUND_TOTAL_POINTS)} بیشتر باشد.`,
+    };
+  }
+  if (hakemRaw % 5 !== 0 || opponentRaw % 5 !== 0) {
+    return {
+      valid: false,
+      error: 'امتیاز دریافت‌شده باید مضرب ۵ باشد (مثلاً ۸۵، ۹۰، ۹۵).',
     };
   }
   if (hakemRaw + opponentRaw !== ROUND_TOTAL_POINTS) {

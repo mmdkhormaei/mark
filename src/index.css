@@ -332,6 +332,19 @@
   animation: splash-exit 280ms ease-out forwards;
 }
 
+@keyframes landing-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.5deg);
+  }
+}
+
+.animate-landing-float {
+  animation: landing-float 3.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
   .animate-fade-in,
@@ -344,7 +357,8 @@
   .animate-trophy-bounce,
   .animate-splash-hop,
   .animate-splash-shadow,
-  .animate-splash-exit {
+  .animate-splash-exit,
+  .animate-landing-float {
     animation: none !important;
   }
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import {
   ChevronRight,
-  Plus,
+  Play,
+  Calculator,
   Pencil,
   Trash2,
   RotateCcw,
@@ -10,7 +11,7 @@ import {
   Flag,
   Trophy,
 } from 'lucide-react';
-import type { MatchRecord, RoundRecord, TeamKey } from '../utils/markRules';
+import type { MatchRecord, RoundRecord } from '../utils/markRules';
 import {
   TRUMP_LABELS,
   computeMatchSummary,
@@ -24,7 +25,10 @@ import {
 interface MatchDetailViewProps {
   match: MatchRecord;
   onBack: () => void;
-  onAddRound: (prefillHakem?: TeamKey, prefillBid?: number) => void;
+  onStartRound: () => void;
+  onFinishPendingRound: () => void;
+  onEditPendingRound: () => void;
+  onCancelPendingRound: () => void;
   onEditRound: (round: RoundRecord) => void;
   onDeleteRound: (round: RoundRecord) => void;
   onEditMatch: () => void;
@@ -36,7 +40,10 @@ interface MatchDetailViewProps {
 export function MatchDetailView({
   match,
   onBack,
-  onAddRound,
+  onStartRound,
+  onFinishPendingRound,
+  onEditPendingRound,
+  onCancelPendingRound,
   onEditRound,
   onDeleteRound,
   onEditMatch,
@@ -46,6 +53,7 @@ export function MatchDetailView({
 }: MatchDetailViewProps) {
   const [activeTab, setActiveTab] = useState<'rounds' | 'stats' | 'actions'>('rounds');
   const summary = computeMatchSummary(match);
+  const pendingRound = match.pendingRound ?? null;
   const orderedRounds = [...match.rounds].reverse();
   const leadHands = formatScoreAsHands(summary.leadDiff);
   const targetHands =
@@ -86,7 +94,7 @@ export function MatchDetailView({
 
       {/* Match Balance Card showing HANDS & REMAINDER */}
       <section className="rounded-[28px] bg-white p-4 shadow-[0_1px_3px_rgba(27,42,78,0.06)] sm:p-5 dark:border dark:border-[#2a385c] dark:bg-[#18213a]">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           {[
             {
               key: 'teamA' as const,
@@ -105,14 +113,14 @@ export function MatchDetailView({
             return (
               <div
                 key={key}
-                className="rounded-[22px] bg-[#f4f5fa] p-4 text-center dark:bg-[#212c4b]"
+                className="rounded-[20px] bg-[#f4f5fa] p-3 text-center sm:rounded-[22px] sm:p-4 dark:bg-[#212c4b]"
               >
-                <div className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#1b2a4e] dark:text-[#f0f3ff]">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[#1b2a4e] sm:text-sm dark:text-[#f0f3ff]">
                   <span aria-hidden="true">{team.emoji}</span>
                   <span className="truncate">{team.name}</span>
                 </div>
                 <div
-                  className={`persian-num mt-2 text-2xl leading-tight font-extrabold sm:text-[26px] ${
+                  className={`persian-num mt-1.5 text-base leading-snug font-extrabold sm:mt-2 sm:text-2xl ${
                     leading
                       ? 'text-[#5b3fd6] dark:text-[#c8bbff]'
                       : 'text-[#1b2a4e] dark:text-[#f0f3ff]'
@@ -120,7 +128,7 @@ export function MatchDetailView({
                 >
                   {hScore.label}
                 </div>
-                <div className="mt-1.5 text-xs text-[#646b84] dark:text-[#93a0bf]">
+                <div className="mt-1 text-[11px] text-[#646b84] sm:text-xs dark:text-[#93a0bf]">
                   {toPersianDigits(stats.contractsMade)} موفق · {toPersianDigits(stats.contractsFailed)} شکست
                 </div>
               </div>
@@ -148,22 +156,65 @@ export function MatchDetailView({
         </div>
       </section>
 
-      {/* Primary Action FAB Bar */}
-      <button
-        type="button"
-        onClick={() => onAddRound()}
-        className="flex min-h-[58px] w-full items-center justify-between gap-3 rounded-[22px] bg-[#5b3fd6] p-[6px] pl-5 text-base font-extrabold text-white transition-transform duration-150 hover:bg-[#4a2fb8] active:scale-[0.99] dark:bg-[#745bff] dark:hover:bg-[#6348ee]"
-      >
-        <div className="flex items-center gap-3.5">
-          <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[16px] bg-[#1b2a4e] dark:bg-[#121a30]">
-            <Plus className="h-6 w-6 text-white" aria-hidden="true" />
+      {/* Active Pending Round Banner OR Start Next Round CTA */}
+      {pendingRound ? (
+        <section className="rounded-[24px] border-2 border-[#5b3fd6] bg-[#eee9ff] p-4 dark:border-[#745bff] dark:bg-[#231d47]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-extrabold text-[#5b3fd6] dark:text-[#c8bbff]">
+                دور {toPersianDigits(summary.totalRounds + 1)} در حال اجرا
+              </div>
+              <div className="mt-1 text-sm font-extrabold text-[#1b2a4e] dark:text-[#f0f3ff]">
+                {(pendingRound.hakem === 'teamA' ? match.teamA : match.teamB).name} ·{' '}
+                {TRUMP_LABELS[pendingRound.trump].symbol} {TRUMP_LABELS[pendingRound.trump].label} · تعهد{' '}
+                {toPersianDigits(pendingRound.bid)}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onEditPendingRound}
+                aria-label="ویرایش تعهد دور فعال"
+                className="grid h-9 w-9 place-items-center rounded-[12px] bg-white text-[#5b3fd6] dark:bg-[#312868] dark:text-[#e4dcff]"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onCancelPendingRound}
+                aria-label="لغو دور فعال"
+                className="grid h-9 w-9 place-items-center rounded-[12px] bg-[#fde8e9] text-[#c4323a] dark:bg-[#3d1922] dark:text-[#ff7b82]"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onFinishPendingRound}
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[16px] bg-[#5b3fd6] px-5 text-sm font-extrabold text-white transition-colors hover:bg-[#4a2fb8] dark:bg-[#745bff]"
+          >
+            <Calculator className="h-5 w-5" aria-hidden="true" />
+            پایان دور و محاسبه امتیاز
+          </button>
+        </section>
+      ) : (
+        <button
+          type="button"
+          onClick={onStartRound}
+          className="flex min-h-[58px] w-full items-center justify-between gap-3 rounded-[22px] bg-[#5b3fd6] p-[6px] pl-5 text-base font-extrabold text-white transition-transform duration-150 hover:bg-[#4a2fb8] active:scale-[0.99] dark:bg-[#745bff] dark:hover:bg-[#6348ee]"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[16px] bg-[#1b2a4e] dark:bg-[#121a30]">
+              <Play className="h-5 w-5 fill-current text-white" aria-hidden="true" />
+            </span>
+            <span>شروع دور جدید</span>
+          </div>
+          <span className="text-xs font-bold text-[#e4dcff]">
+            دور {toPersianDigits(summary.totalRounds + 1)}
           </span>
-          <span>ثبت دور جدید</span>
-        </div>
-        <span className="text-xs font-bold text-[#e4dcff]">
-          دور {toPersianDigits(summary.totalRounds + 1)}
-        </span>
-      </button>
+        </button>
+      )}
 
       {/* 3-Tab Segmented Bar */}
       <div

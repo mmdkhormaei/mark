@@ -193,10 +193,11 @@ export function VictoryOverlay({
           <button
             type="button"
             onClick={onFinishMatch}
+            data-testid="victory-finish-btn"
             className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[18px] bg-[#5b3fd6] px-6 text-[15px] font-extrabold text-white transition-colors hover:bg-[#4a2fb8] dark:bg-[#745bff] dark:hover:bg-[#6348ee]"
           >
             <Check className="h-5 w-5" aria-hidden="true" />
-            ثبت پایان بازی
+            پایان بازی
           </button>
 
           <div className="grid grid-cols-2 gap-2.5">

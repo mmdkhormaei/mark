@@ -10,7 +10,6 @@ import {
   Plus,
   Trophy,
   Sparkles,
-  RotateCcw,
   Trash2,
 } from 'lucide-react';
 import type { LocalProfile } from '../utils/storage';
@@ -33,7 +32,6 @@ interface ProfileViewProps {
   onToggleSound: () => void;
   onUpdateProfile: (patch: Partial<Pick<LocalProfile, 'displayName' | 'avatarEmoji'>>) => void;
   onCreateMatch: () => void;
-  onRestoreDemo: () => void;
   onClearAll: () => void;
 }
 
@@ -48,7 +46,6 @@ export function ProfileView({
   onToggleSound,
   onUpdateProfile,
   onCreateMatch,
-  onRestoreDemo,
   onClearAll,
 }: ProfileViewProps) {
   const [editingName, setEditingName] = useState(false);
@@ -333,24 +330,14 @@ export function ProfileView({
             </div>
           </section>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={onRestoreDemo}
-              className="flex min-h-[50px] items-center justify-center gap-2 rounded-[18px] border border-[#dde1ec] bg-white px-4 text-xs font-bold text-[#1b2a4e] transition-colors hover:bg-[#f9fafd] dark:border-[#2a385c] dark:bg-[#18213a] dark:text-[#f0f3ff]"
-            >
-              <RotateCcw className="h-4 w-4 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
-              بازگردانی بازی‌های نمونه
-            </button>
-            <button
-              type="button"
-              onClick={onClearAll}
-              className="flex min-h-[50px] items-center justify-center gap-2 rounded-[18px] bg-[#fde8e9] px-4 text-xs font-extrabold text-[#c4323a] transition-colors hover:bg-[#fbd4d6] dark:bg-[#3d1922] dark:text-[#ff7b82]"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              پاک کردن همه بازی‌ها
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClearAll}
+            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[18px] bg-[#fde8e9] px-4 text-sm font-extrabold text-[#c4323a] transition-colors hover:bg-[#fbd4d6] dark:bg-[#3d1922] dark:text-[#ff7b82]"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            پاک کردن همه بازی‌ها
+          </button>
         </div>
       </div>
     </div>

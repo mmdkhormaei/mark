@@ -1,4 +1,4 @@
-import { Info, RotateCcw, Trash2, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Sparkles, Trash2, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { DEFAULT_MATCH_TARGET, formatScoreAsHands, toPersianDigits } from '../utils/markRules';
 
@@ -7,7 +7,7 @@ interface RulesViewProps {
   soundEnabled: boolean;
   onToggleTheme: () => void;
   onToggleSound: () => void;
-  onRestoreDemo: () => void;
+  onShowLanding: () => void;
   onClearAll: () => void;
 }
 
@@ -23,7 +23,7 @@ export function RulesView({
   soundEnabled,
   onToggleTheme,
   onToggleSound,
-  onRestoreDemo,
+  onShowLanding,
   onClearAll,
 }: RulesViewProps) {
   const defaultTargetInfo = formatScoreAsHands(DEFAULT_MATCH_TARGET);
@@ -133,7 +133,7 @@ export function RulesView({
                   حداقل پیشنهاد: <strong className="text-[#5b3fd6] dark:text-[#c8bbff]">۸۵ امتیاز</strong>.
                 </li>
                 <li>پیشنهاد بعدی باید اکیداً از پیشنهاد قبلی بیشتر باشد.</li>
-                <li>افزایش پیشنهاد محدود به مضرب ۵ نیست.</li>
+                <li>تمام تعهدها و امتیازهای دریافت‌شده باید مضرب ۵ باشند.</li>
                 <li>
                   سقف پیش‌فرض مسابقه:{' '}
                   <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">
@@ -157,16 +157,6 @@ export function RulesView({
             </div>
             <p className="m-0 text-sm leading-7 text-[#454c66] dark:text-[#c5cde3]">
               امتیاز کل هر تیم بر اساس <strong className="text-[#1b2a4e] dark:text-[#f0f3ff]">دست (هر دست = ۱۶۵ امتیاز)</strong> و خورده باقی‌مانده نمایش داده می‌شود؛ مثلاً ۴۶۰ امتیاز به صورت «۲ دست و ۱۳۰ امتیاز» نشان داده می‌شود.
-            </p>
-          </section>
-
-          <section className="rounded-[28px] bg-[#fff3dc] p-5 dark:bg-[#382911]">
-            <div className="mb-2 flex items-center gap-2 text-[#8a5700] dark:text-[#ffc86b]">
-              <Info className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <h2 className="m-0 text-base font-extrabold">نکته</h2>
-            </div>
-            <p className="m-0 text-sm leading-7 text-[#6b4800] dark:text-[#ffe2a8]">
-              اگر تیمی ۱۶۵ بخواند اما به آن نرسد، فعلاً طبق قاعده پایه تمام ۱۶۵ امتیاز به حریف می‌رسد (جریمه دوبرابر در صورت شکست هنوز نهایی نشده است).
             </p>
           </section>
 
@@ -196,11 +186,11 @@ export function RulesView({
             </button>
             <button
               type="button"
-              onClick={onRestoreDemo}
+              onClick={onShowLanding}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] border border-[#dde1ec] bg-white px-4 text-sm font-bold text-[#1b2a4e] transition-colors hover:bg-[#f9fafd] dark:border-[#2a385c] dark:bg-[#212c4b] dark:text-[#f0f3ff] dark:hover:bg-[#2a385c]"
             >
-              <RotateCcw className="h-4 w-4 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
-              افزودن بازی‌های نمونه
+              <Sparkles className="h-4 w-4 text-[#5b3fd6] dark:text-[#c8bbff]" aria-hidden="true" />
+              مشاهده صفحه معرفی
             </button>
             <button
               type="button"
